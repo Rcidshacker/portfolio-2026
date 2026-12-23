@@ -1,122 +1,214 @@
+export const SITE_URL = "https://portfolio-2026-bice-three.vercel.app";
+
 export const personalInfo = {
   name: "Ruchit Das",
-  title: "AI Engineer & Vibe Coder",
-  tagline: "Shipping production-grade AI systems at warp speed.",
+  role: "AI Engineer",
+  tagline: "I build LLM systems and measure whether they work.",
+  /** One checkable result, shown under the tagline. Name every baseline, the strong one too. The share image (src/app/opengraph-image.jpg) repeats it. */
+  proof: "AuditBench, my EU AI Act pre-screener, missed 4.1% of violations across 120 expert-labelled files. One whole-file call to the small model it starts with missed 52%; one to the larger model, 6.8%.",
+  highlights: ["Co-founder, 2 hospitals signed", "Top 3 of 8 teams, eIPL (IIT Bombay)", "B.Tech, AIML, May 2026"],
+  /** Page metadata for search engines. */
+  keywords: ["LLM evaluation", "RAG", "MCP", "LangGraph", "FastAPI", "pgvector"],
+  openTo: "Open to AI engineer roles: remote, hybrid or on-site, with relocation within India.",
   location: "Thane, Maharashtra",
   email: "ruchitdas36@gmail.com",
   github: "https://github.com/Rcidshacker",
-  linkedin: "https://linkedin.com/in/ruchit-das-3b6a8a252",
+  linkedin: "https://linkedin.com/in/ruchit-das-ai",
+  devto: "https://dev.to/rcids",
+  /** Public copy of the CV, without the phone number. */
+  resume: "/ruchit-das-resume.pdf",
   about: [
-    "Computer Engineering graduate specializing in AIML, with a practical focus on building AI-powered systems — multi-agent pipelines, RAG architectures, and ML integrations that actually ship.",
-    "I care more about how systems are designed than how they're described. Most of what I build starts from a real problem and ends with something running — locally, in Docker, or behind an API.",
-    "Advanced to the Top 3 at IIT Bombay's eIPL with FarmAI, and reached national finalist stage at eYIC with Mitihar. B.Tech graduate, now looking for AI Engineer roles at teams building with LLMs in production.",
+    "AI engineer with a B.Tech in Computer Engineering (AIML) from Ramrao Adik Institute of Technology, D.Y. Patil Deemed University. Graduated May 2026, CGPA 8.",
+    "Co-founder and backend lead at Mitihar since April 2025: a FastAPI and PostgreSQL platform with about 160 endpoints, under a signed agreement with 2 hospitals. Before that, AI intern at Wayspire EdTech.",
+    "I build by directing Claude Code, and I own the architecture, testing and review. Most of what I make starts from a real problem and ends with something running: locally, in Docker or behind an API.",
   ],
 };
 
+export const experience = [
+  {
+    title: "Co-founder and Backend Lead",
+    org: "Mitihar",
+    period: "Apr 2025 – Present",
+    points: [
+      "Lead the backend (3 co-founders): FastAPI and PostgreSQL, 11 routers, about 160 endpoints, 47 Alembic migrations.",
+      "Moved an IIT Bombay national finals prototype into a B2B SaaS product with a signed agreement with 2 hospitals.",
+      "Built role and subscription checks from JWT claims, and Redis rate limiting that fails open on outages.",
+    ],
+  },
+  {
+    title: "Artificial Intelligence Intern",
+    org: "Wayspire EdTech (remote)",
+    period: "Dec 2023 – Feb 2024",
+    points: ["Contributed to applied AI workflows and production tooling."],
+  },
+];
+
+export const education = {
+  degree: "B.Tech in Computer Engineering, AIML specialization",
+  school: "Ramrao Adik Institute of Technology, D.Y. Patil Deemed University",
+  place: "Navi Mumbai",
+  period: "Jul 2022 – May 2026",
+  grade: "CGPA 8",
+};
+
 export type Project = {
+  /** URL hash of the project (/#farmai) and its anchor on /read. */
+  slug: string;
   title: string;
   subtitle: string;
   description: string;
   stack: string[];
   metrics?: string[];
+  /** Public repository. Leave it out when the code is private: the card then says so. */
   github?: string;
+  /** Something a visitor can open and use. */
+  live?: { label: string; url: string };
   featured?: boolean;
   category: "AI/ML" | "SaaS" | "Tooling" | "CV" | "Full-Stack";
   period: string;
 };
 
+/** Order: what a visitor can check for themselves comes first. */
 export const projects: Project[] = [
   {
+    slug: "auditbench",
+    title: "AuditBench",
+    subtitle: "EU AI Act Pre-Screener",
+    description:
+      "Solo build. Screens technical files against the EU AI Act one Article at a time: three parallel samples, a larger model when they disagree, then a human. It ties one whole-file call to the larger model on missed violations and raises more false alarms, and the report says so.",
+    stack: ["Python", "FastAPI", "Nemotron 3 Nano + Ultra", "Nebius Token Factory", "Vercel"],
+    metrics: ["Missed violations: 4.1%, vs 52% for one whole-file call to the small model", "120 expert-labelled files", "Re-tested under a pre-registered protocol"],
+    github: "https://github.com/Rcidshacker/auditbench",
+    live: { label: "Try the live demo", url: "https://auditbench-screener.vercel.app" },
+    featured: true,
+    category: "AI/ML",
+    period: "Oct 2026",
+  },
+  {
+    slug: "mitihar",
     title: "Mitihar",
     subtitle: "AI Health & Nutrition Platform",
     description:
-      "Converted an IIT Bombay national finalist prototype into a production B2B SaaS platform. Engineered a Zero-DB middleware chain enforcing RBAC entirely via JWT claims — eliminating a dedicated auth database layer. Integrated Gemini 2.5 Flash as a multimodal LLM fallback with pgvector RAG pipeline.",
-    stack: ["FastAPI", "React Native", "PostgreSQL", "pgvector", "Gemini 2.5 Flash", "Docker"],
-    metrics: ["6 signed medical clinics", "Zero-DB JWT middleware", "National Finalist eYIC"],
-    github: "https://github.com/Rcidshacker/Mitihar-backend",
+      "Dietetics platform I co-founded and lead the backend for: about 160 endpoints behind a doctor dashboard and a patient app. Role and subscription checks read the JWT, so they need no database call. Gemini 2.5 Flash estimates macros for regional foods the platform does not recognise.",
+    stack: ["FastAPI", "PostgreSQL", "Redis", "React", "React Native", "Gemini 2.5 Flash", "Docker"],
+    metrics: ["Signed agreement with 2 hospitals", "Local load test: 0 of 30,877 requests refused", "National Finalist, eYIC (IIT Bombay)"],
     featured: true,
     category: "SaaS",
-    period: "Jun 2025 – Present",
+    period: "Apr 2025 – Present",
   },
   {
+    slug: "rocket-kun",
+    title: "Rocket-kun",
+    subtitle: "Reward Hacking, Studied on a Lunar Lander",
+    description:
+      "Teaches a lunar lander to land with PPO, then breaks its reward on purpose. With a gameable bonus one seed never lands at all; potential-based shaping removes the exploit. Copying a hand-written autopilot before practising cuts frames per landing by about 30% in all three seeds.",
+    stack: ["Python", "PPO", "Stable-Baselines3", "Gymnasium"],
+    metrics: ["275 mean score, 200 counts as solved", "3 seeds, 100 fresh flights each", "Trained on a laptop CPU"],
+    github: "https://github.com/Rcidshacker/rocket-kun",
+    live: { label: "Open the live chart", url: "https://rcidshacker.github.io/rocket-kun/" },
+    featured: true,
+    category: "AI/ML",
+    period: "Oct 2026 – Nov 2026",
+  },
+  {
+    slug: "farmai",
     title: "FarmAI",
     subtitle: "AI-Driven Pest Management System",
     description:
-      "3-layer AI architecture: CNN for disease detection from field images, XGBoost forecaster for pest risk scoring, Q-Learning RL agent for spray scheduling. Integrates weather APIs and satellite data. Built on FastAPI + React, presented at Kisan Connect agriculture exhibition in Pune.",
-    stack: ["CNN", "XGBoost", "Q-Learning RL", "FastAPI", "React", "Python"],
-    metrics: ["Top 3 of 8 teams — eIPL IIT Bombay", "Kisan Connect Exhibition", "Satellite + weather data integration"],
+      "Pest-risk platform for custard apple farmers; I led full-stack development. A PyTorch model separates healthy from affected crops, then names one of 7 damage types. XGBoost forecasts pest risk from weather and satellite data, and a Q-learning agent schedules sprays.",
+    stack: ["PyTorch", "XGBoost", "Q-Learning RL", "FastAPI", "React", "Python"],
+    metrics: ["Top 3 of 8 teams, eIPL (IIT Bombay)", "Weather + satellite data", "Kisan Connect exhibition"],
     github: "https://github.com/Rcidshacker/FarmAI",
     featured: true,
     category: "AI/ML",
-    period: "Jul 2025 – Jan 2026",
+    period: "Dec 2025 – Mar 2026",
   },
   {
+    slug: "parkinson-speech",
+    title: "Parkinson\u2019s from Speech",
+    subtitle: "Cross-Lingual Generalization Study",
+    description:
+      "Final-year capstone asking whether a model trained on Spanish Parkinson\u2019s speech works on English speech, and the reverse. Near-perfect scores inside one dataset drop sharply across languages. A smaller feature set with microphone differences removed helped Spanish to English, but not the reverse.",
+    stack: ["Python", "scikit-learn", "openSMILE", "librosa", "XGBoost"],
+    metrics: ["Spanish to English AUC: 0.642 to 0.752", "Tested across datasets, no overlap", "470 duplicate recordings removed"],
+    github: "https://github.com/Rcidshacker/parkinson-speech-detection",
+    featured: false,
+    category: "AI/ML",
+    period: "Jun 2026",
+  },
+  {
+    slug: "symphony",
+    title: "Symphony",
+    subtitle: "AI-Powered Terminal Music Player",
+    description:
+      "Terminal music player built in Rust. Plays local files and YouTube, takes requests in plain language through Ollama or OpenRouter, and shows synced lyrics, a live spectrum and a status line for your shell. WASM plugins extend it.",
+    stack: ["Rust", "ratatui", "Ollama", "OpenRouter", "WASM"],
+    metrics: ["Natural language control", "313 automated tests", "CI on Linux, macOS and Windows"],
+    github: "https://github.com/Rcidshacker/Symphony",
+    featured: false,
+    category: "Tooling",
+    period: "Feb 2026 – Oct 2026",
+  },
+  {
+    slug: "obsidian-mcp",
+    title: "Obsidian MCP Server",
+    subtitle: "Second Brain for Claude",
+    description:
+      "Gives Claude Desktop read and write access to a local Obsidian vault. Its \"brain\" tools look a topic up in one index file, then open at most three notes, so nothing has to scan or embed the whole vault.",
+    stack: ["Node.js", "TypeScript", "Model Context Protocol", "Claude Desktop", "Obsidian"],
+    metrics: ["17 tools", "No embeddings needed", "Server runs locally"],
+    github: "https://github.com/Rcidshacker/Obsidian-MCP-server",
+    featured: false,
+    category: "Tooling",
+    period: "May 2026",
+  },
+  {
+    slug: "local-clara",
     title: "Local CLaRa Agent",
     subtitle: "Neuro-Symbolic RAG System",
     description:
-      "Inspired by Apple's CLaRa research. Built with the '2026 Stack' — DSPy + LangGraph + Ollama. Features hybrid memory (vector + knowledge graph via NetworkX), HyDE retrieval, and self-correcting web search fallback. Five-node query state machine for adaptive routing.",
+      "RAG agent that runs on Ollama, inspired by Apple's CLaRa research. Combines vector search with a NetworkX knowledge graph, HyDE retrieval and a self-correcting web search fallback. A five-node state machine routes each query.",
     stack: ["DSPy", "LangGraph", "ChromaDB", "NetworkX", "Ollama", "Python"],
-    metrics: ["Hybrid Vector + Graph Memory", "HyDE retrieval", "Self-correcting fallback"],
+    metrics: ["Vector + graph memory", "HyDE retrieval", "Self-correcting fallback"],
     github: "https://github.com/Rcidshacker/local-clara-agent",
-    featured: true,
+    featured: false,
     category: "AI/ML",
     period: "Dec 2025",
   },
   {
+    slug: "tessera",
     title: "Tessera",
     subtitle: "AI-Powered Life Calendar",
     description:
-      "Full-stack consumer app shipped in a single 48-hour AI-assisted development sprint. Engineered a client-side O(n) rendering engine for a 4,680-week interactive life grid, eliminating all server-side computation. Includes journaling, mood tracking, milestones, and an integrated Llama 3.3 AI coach.",
+      "Shows a life as 4,680 weeks, with journaling, mood tracking, milestones and a Llama 3.3 coach. Built full-stack in a 48-hour AI-assisted sprint, then hardened with rate limiting, a content security policy and input validation.",
     stack: ["Next.js 16", "Supabase", "React 19", "OpenRouter", "Llama 3.3", "TypeScript"],
-    metrics: ["48-hour sprint", "4,680-week grid in O(n)", "Real-time Supabase sync"],
+    metrics: ["4,680-week grid", "npm audit findings cut from 19 to 2", "Multi-device sync"],
     github: "https://github.com/Rcidshacker/tessera-life-calendar",
-    featured: true,
-    category: "Full-Stack",
-    period: "Apr 2026 – May 2026",
-  },
-  {
-    title: "Obsidian MCP Server",
-    subtitle: "Autonomous Second Brain",
-    description:
-      "Production-grade custom MCP server connecting Claude Desktop directly to a local Obsidian vault. Enables autonomous read/write/index on a persistent markdown knowledge base. CLI hooks synthesize architectural decisions into a structured knowledge graph for token-efficient multi-agent context routing.",
-    stack: ["Node.js", "Model Context Protocol", "Claude Code CLI", "Obsidian", "TypeScript"],
-    metrics: ["Fully local — zero cloud", "Knowledge graph synthesis", "Multi-agent context routing"],
-    github: "https://github.com/Rcidshacker/Obsidian-MCP-server",
     featured: false,
-    category: "Tooling",
-    period: "Jan 2026 – Present",
+    category: "Full-Stack",
+    period: "Feb 2026 – May 2026",
   },
   {
+    slug: "multi-ai-agent",
     title: "Multi-AI-Agent Blog System",
     subtitle: "LangGraph Agentic Orchestration",
     description:
-      "Intelligent multi-agent system that automates tech blog creation. Four AI agents collaborate to research, write, review, and auto-publish to Dev.to. Features real-time workflow visualization in a Flutter UI. Showcases production-ready LangGraph orchestration with Llama 3.1.",
+      "Four LangGraph agents research, write, review and file a tech blog post. The reviewer can send the text back up to three times. Approved posts reach Dev.to as drafts for a person to publish, and a Flutter app shows each stage.",
     stack: ["LangGraph", "Llama 3.1", "Flutter", "Python", "Dev.to API"],
-    metrics: ["4-agent pipeline", "Auto-publish to Dev.to", "Real-time visualization"],
+    metrics: ["4-agent pipeline", "Up to 3 review rounds", "A person publishes the draft"],
     github: "https://github.com/Rcidshacker/Multi-AI-Agent",
     featured: false,
     category: "AI/ML",
     period: "Dec 2025",
   },
   {
-    title: "Symphony",
-    subtitle: "AI-Powered Terminal Music Player",
-    description:
-      "Developer-focused terminal music player built in Rust. Features natural language control, YouTube/Spotify streaming, real-time ASCII visualizer, plugin system, and developer integrations. Zero-cloud, fully on-device.",
-    stack: ["Rust", "NLP", "YouTube API", "Spotify API"],
-    metrics: ["Natural language control", "Real-time visualizer", "Plugin system"],
-    github: "https://github.com/Rcidshacker/Symphony",
-    featured: false,
-    category: "Tooling",
-    period: "Feb 2026 – Present",
-  },
-  {
+    slug: "airmouse",
     title: "AirMouse",
     subtitle: "Gesture-Controlled Virtual Mouse",
     description:
-      "Gesture-controlled virtual mouse for Windows using MediaPipe. Right hand moves cursor/clicks via thumb-pinch; left hand fires Windows shortcuts. Supports wrist-scroll, drag, zoom, snap, and screen lock. Zero cloud, no extra hardware — entirely on-device. Ties to Computer Vision patent filed 2023.",
+      "Controls Windows from a webcam with MediaPipe hand tracking. The right hand moves, clicks, drags and scrolls; the left hand fires system shortcuts.",
     stack: ["Python", "MediaPipe", "OpenCV", "Computer Vision"],
-    metrics: ["Dual-hand gesture mapping", "Zero hardware needed", "CV patent linked"],
+    metrics: ["Two-handed gestures", "Just a webcam", "Runs on-device"],
     github: "https://github.com/Rcidshacker/airmouse",
     featured: false,
     category: "CV",
@@ -125,10 +217,10 @@ export const projects: Project[] = [
 ];
 
 export const skills = {
-  "AI & LLM": ["Model Context Protocol (MCP)", "Claude Code CLI", "LangGraph", "DSPy", "LangChain", "ChromaDB", "Ollama", "Gemini API", "pgvector"],
+  "AI & LLM": ["LLM evaluation", "Model Context Protocol (MCP)", "LangGraph", "DSPy", "LangChain", "pgvector", "ChromaDB", "Ollama", "Gemini API", "Claude Code CLI"],
   "Frontend & Mobile": ["Next.js 16", "React 19", "React Native (Expo)", "Tailwind CSS v4", "TypeScript"],
   "Backend & Infra": ["FastAPI", "Node.js", "PostgreSQL", "Redis", "Docker"],
-  "ML & Research": ["CNN", "XGBoost", "Q-Learning RL", "MediaPipe", "OpenCV", "NetworkX"],
+  "ML & Research": ["PyTorch", "scikit-learn", "XGBoost", "Stable-Baselines3", "MediaPipe", "OpenCV", "NetworkX"],
   "Languages": ["Python", "TypeScript", "JavaScript", "Rust"],
 };
 
@@ -142,14 +234,8 @@ export const achievements = [
   {
     title: "eYIC 2024-25 — National Finalist",
     org: "IIT Bombay",
-    description: "Built and pitched Mitihar Health App, advancing to national finals out of thousands of competing teams.",
+    description: "Built and pitched the Mitihar Health App prototype through to the national finals.",
     year: "Mar 2025",
-  },
-  {
-    title: "Patent Filed — Computer Vision",
-    org: "Co-inventor",
-    description: "Filed patent for \"A System for AI-Enhanced Gesture-Controlled Digital Canvas\" in Computer Vision.",
-    year: "Apr 2023",
   },
 ];
 

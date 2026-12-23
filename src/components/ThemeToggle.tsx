@@ -1,5 +1,5 @@
 "use client";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import Icon from "./Icon";
 
 /** The theme lives on <html data-theme>; read it as an external store so SSR and hydration agree. */
@@ -12,6 +12,11 @@ const isInk = () => document.documentElement.dataset.theme === "ink";
 
 export default function ThemeToggle() {
   const ink = useSyncExternalStore(subscribe, isInk, () => false);
+  // the browser's own toolbar follows the paper colour
+  useEffect(() => {
+    const paper = getComputedStyle(document.documentElement).getPropertyValue("--paper").trim();
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", paper);
+  }, [ink]);
   const flip = () => {
     const root = document.documentElement;
     if (ink) delete root.dataset.theme;
@@ -21,7 +26,7 @@ export default function ThemeToggle() {
     } catch {}
   };
   return (
-    <button className="theme-btn" onClick={flip} aria-pressed={ink} aria-label={ink ? "Switch to paper" : "Switch to night ink"} title={ink ? "Paper" : "Night ink"}>
+    <button className="theme-btn" onClick={flip} aria-label={ink ? "Switch to paper" : "Switch to night ink"} title={ink ? "Paper" : "Night ink"}>
       <Icon name={ink ? "sun" : "moon"} size={17} />
     </button>
   );

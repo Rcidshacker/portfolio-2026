@@ -35,7 +35,7 @@ export default function About() {
   let n = 0;
   return (
     <At x={X} y="clamp(84px, 13svh, 160px)" focus="about" w="min(700px, 88vw)" className="about">
-      <p className="eyebrow">01 — 人 About</p>
+      <h2 className="eyebrow">01 — 人 About</h2>
       <div ref={root} className="inscription">
         <span className="tategaki kana-side" aria-hidden>人工知能 · 創造と革新</span>
         {paras.map((words, pi) => (

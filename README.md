@@ -1,36 +1,45 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Ruchit Das: portfolio
 
-## Getting Started
+A portfolio you travel through as a Chinese *shan-shui* handscroll. Every project is a mountain. The painting is generated in the browser from a seed, not drawn from image files.
 
-First, run the development server:
+**Live:** https://portfolio-2026-bice-three.vercel.app · **Plain text version:** [`/read`](https://portfolio-2026-bice-three.vercel.app/read)
+
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3000
+npm run build && npm start
+npm run lint
+npm test         # the painting engine gives the same output for the same seed
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Change the content
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Everything is in [`src/lib/data.ts`](src/lib/data.ts): bio, experience, education, projects, skills, awards. Both the scroll and `/read` use it.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+To add a project, add an entry to `projects`. It gets its own mountain, stop, ruler tick and link (`/#your-slug`), and the world gets longer to make room.
 
-## Learn More
+- `github`: leave it out for private code, and the card says "Private repository".
+- `live`: a demo link, shown as the main button.
+- `featured`: a taller mountain.
 
-To learn more about Next.js, take a look at the following resources:
+The résumé is `public/ruchit-das-resume.pdf`. Anyone can download it, so keep the phone number out.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+After changing your domain, update `SITE_URL` in the same file.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## How it works
 
-## Deploy on Vercel
+| Part | File |
+|---|---|
+| Painting engine (mountains, trees, boats) | `src/lib/shanshui/engine.ts` |
+| What stands where | `src/lib/shanshui/world.ts`, `src/lib/stations.ts` |
+| Baking the painting into bitmaps, in a Web Worker | `src/lib/shanshui/core.ts`, `client.ts`, `worker.ts` |
+| Stops, camera path, URL hashes | `src/lib/camera.ts` |
+| Scrolling, keys, touch, parallax | `src/components/Stage.tsx` |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+If the worker fails, the painting is made on the main thread instead. Text never waits for the painting. Add `?seed=42` to the URL for a different landscape.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Credits
+
+The engine is ported from [shan-shui-inf](https://github.com/LingDong-/shan-shui-inf) by Lingdong Huang ([licence](src/lib/shanshui/LICENSE)). Icons: Lucide (ISC) and Simple Icons (CC0).

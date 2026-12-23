@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { FOCUSES } from "@/lib/camera";
 import { journey } from "@/lib/journey";
 import { personalInfo } from "@/lib/data";
@@ -13,6 +14,12 @@ const first = (station: string) => FOCUSES.findIndex((f) => f.station === statio
 export default function Navbar() {
   const active = useStationId();
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [open]);
   const go = (id: string) => (e: React.MouseEvent) => {
     e.preventDefault();
     setOpen(false);
@@ -30,10 +37,13 @@ export default function Navbar() {
             <i aria-hidden>{s.jp}</i> {s.label}
           </a>
         ))}
+        <Link href="/read" className="mono">
+          <i aria-hidden>読</i> Plain text
+        </Link>
       </nav>
       <div className="nav-tools">
         <ThemeToggle />
-        <button className="menu-btn" aria-expanded={open} aria-label="Menu" onClick={() => setOpen(!open)}>
+        <button className="menu-btn" aria-expanded={open} aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen(!open)}>
           <Icon name={open ? "close" : "menu"} size={17} />
         </button>
       </div>

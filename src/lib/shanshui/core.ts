@@ -3,7 +3,7 @@ import { planWorld, type EntityMeta, type Band, type Planned, type Quality } fro
 
 /** Width of one baked bitmap, in band units. */
 export const SEG = 1024;
-/** Each bitmap overlaps its neighbours by PAD units per side so antialiased edges never leave a seam. */
+/** Each bitmap overlaps its neighbours by PAD units per side, cross-faded in bake(), so no seam shows. */
 export const PAD = 4;
 
 // The engine only ever emits <polyline points='x,y x,y' style='fill:F;stroke:S;stroke-width:W'/>.
@@ -105,6 +105,15 @@ export class WorldCore {
       const m = Math.min(d[i], d[i + 1], d[i + 2]);
       d[i] = d[i + 1] = d[i + 2] = 0;
       d[i + 3] = 255 - m;
+    }
+    // Two bitmaps cover the same ink in the overlap. Each shows a share t and 1-t of it, as exponents of the
+    // light it lets through, so stacked they give exactly the original: (1-a)^t * (1-a)^(1-t) = 1-a.
+    const fade = 2 * PAD * scale;
+    for (let x = 0; x < w; x++) {
+      const edge = Math.min(seg ? x + 0.5 : Infinity, (SEG + 2 * PAD) * scale - x - 0.5); // nothing left of segment 0
+      if (edge >= fade) continue;
+      const t = Math.max(0, edge / fade);
+      for (let i = x * 4 + 3; i < d.length; i += w * 4) d[i] = Math.round(255 * (1 - Math.pow(1 - d[i] / 255, t)));
     }
     ctx.putImageData(img, 0, 0);
     return useOffscreen ? (cvs as OffscreenCanvas).transferToImageBitmap() : (cvs as HTMLCanvasElement);

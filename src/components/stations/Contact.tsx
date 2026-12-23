@@ -12,12 +12,17 @@ export default function Contact() {
         </div>
         <p className="eyebrow">05 — 結 Contact</p>
         <h2 className="h2">Let&rsquo;s build something that ships.</h2>
-        <p className="lede">Open to AI engineer roles at teams building with LLMs in production.</p>
+        <p className="lede">{personalInfo.openTo}</p>
         <a className="mail" href={`mailto:${personalInfo.email}`}>
           <Icon name="mail" size={20} />
           {personalInfo.email}
         </a>
         <ul className="links mono">
+          <li>
+            <a href={personalInfo.resume} target="_blank">
+              <Icon name="file" size={16} /> Résumé
+            </a>
+          </li>
           <li>
             <a href={personalInfo.github} target="_blank" rel="noopener noreferrer">
               <Icon name="github" size={16} /> GitHub
@@ -26,6 +31,11 @@ export default function Contact() {
           <li>
             <a href={personalInfo.linkedin} target="_blank" rel="noopener noreferrer">
               <Icon name="linkedin" size={16} /> LinkedIn
+            </a>
+          </li>
+          <li>
+            <a href={personalInfo.devto} target="_blank" rel="noopener noreferrer">
+              <Icon name="devto" size={16} /> Dev.to
             </a>
           </li>
           <li>

@@ -2,7 +2,7 @@
 import { achievements, certifications, projects, skills } from "@/lib/data";
 import { FOCUSES } from "@/lib/camera";
 import { useJourney } from "@/lib/journey";
-import Icon from "./Icon";
+import ProjectLinks from "./ProjectLinks";
 
 const SKILL_JP = ["智", "界", "基", "解", "言"];
 
@@ -16,9 +16,9 @@ export default function Panels() {
   const filter = useJourney((s) => s.filter);
 
   const marks = [
-    { id: "projects", jp: "作", title: "Works", note: `${projects.length} peaks` },
-    { id: "skills", jp: "技", title: "Craft", note: `${Object.keys(skills).length} groves` },
-    { id: "recognition", jp: "賞", title: "Honours", note: `${achievements.length} wins · ${certifications.length} certs` },
+    { id: "projects", jp: "作", title: "Projects", note: `${projects.length} peaks` },
+    { id: "skills", jp: "技", title: "Skills", note: `${Object.keys(skills).length} groves` },
+    { id: "recognition", jp: "賞", title: "Recognition", note: `${achievements.length} honours · ${certifications.length} certs` },
   ];
 
   return (
@@ -34,6 +34,7 @@ export default function Panels() {
       ))}
       {/* Projects: one card per project, stacked in the same grid cell and cross-faded */}
       <aside className={`panel${f.station === "projects" ? " on" : ""}`} aria-label="Project details" inert={f.station !== "projects"}>
+        <h2 className="sr-only">Projects</h2>
         <div className="stack-cells">
           {projects.map((p, i) => {
             const on = f.project === i;
@@ -48,6 +49,7 @@ export default function Panels() {
                 </header>
                 <h3>{p.title}</h3>
                 <p className="mono sub">{p.subtitle} · {p.category}</p>
+                <ProjectLinks project={p} />
                 <p className="desc">{p.description}</p>
                 {p.metrics && (
                   <ul className="chips">
@@ -61,11 +63,6 @@ export default function Panels() {
                     <li key={t}>{t}</li>
                   ))}
                 </ul>
-                {p.github && (
-                  <a className="ext mono" href={p.github} target="_blank" rel="noopener noreferrer">
-                    <Icon name="github" size={15} /> View on GitHub <Icon name="arrowUpRight" size={14} />
-                  </a>
-                )}
               </article>
             );
           })}
@@ -101,7 +98,7 @@ export default function Panels() {
 
       <aside className={`panel${f.station === "recognition" ? " on" : ""}`} aria-label="Recognition" inert={f.station !== "recognition"}>
         <div className="card on">
-          <p className="eyebrow">04 — 賞 Recognition</p>
+          <h2 className="eyebrow">04 — 賞 Recognition</h2>
           <ol className="wins">
             {achievements.map((a) => (
               <li key={a.title}>

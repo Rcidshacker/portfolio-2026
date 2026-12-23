@@ -1,0 +1,30 @@
+/* The plain page. Tokens live in globals.css. */
+.read { max-width: 44rem; margin-inline: auto; padding: 1.2rem clamp(1.1rem, 5vw, 2rem) 5rem; font-size: 1.05rem; line-height: 1.65; }
+.read-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2.5rem; font-size: 0.85rem; }
+.read a:not(.ext) { color: var(--seal); text-decoration: underline; text-underline-offset: 3px; }
+.read h1 { font-size: clamp(2.6rem, 9vw, 4rem); font-weight: 700; line-height: 1; }
+.read .lead { margin: 0.8rem 0; font-size: 1.2rem; color: var(--ink-dim); }
+.read-links { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; }
+.read section { margin-top: 3rem; padding-top: 1.6rem; border-top: 2px solid var(--seal); }
+.read h2 { margin-bottom: 1rem; font-size: 1.9rem; font-weight: 700; line-height: 1.1; }
+.read h3 { font-size: 1.3rem; font-weight: 700; line-height: 1.25; }
+.read p { margin-block: 0.5rem; text-wrap: pretty; }
+.read article { margin-bottom: 2.2rem; scroll-margin-top: 1rem; }
+.read .meta { color: var(--ink-dim); font-size: 0.92rem; }
+.read .points { margin: 0.6rem 0; padding-inline-start: 1.1rem; list-style: square; }
+.read .points li::marker { color: var(--seal); }
+.read dl > div { margin-bottom: 0.8rem; }
+.read dt { font-weight: 600; }
+
+@media print {
+  :root, [data-theme="ink"] { --paper: #fff; --ink: #000; --ink-dim: #333; --seal: #8d1118; }
+  body::before, .read-bar, .read .ext svg { display: none; }
+  .read { max-width: none; padding: 0; font-size: 10.5pt; line-height: 1.4; }
+  .read section { margin-top: 1.2rem; padding-top: 0.6rem; }
+  .read article { margin-bottom: 0.9rem; }
+  .read article, .read dl > div { break-inside: avoid; }
+  .read h2 { font-size: 15pt; break-after: avoid; }
+  .read h3 { font-size: 12pt; }
+  .read .ext { min-height: 0; padding: 0; background: none; color: var(--seal); }
+  .read a.ext::after { content: " (" attr(href) ")"; font-size: 8.5pt; }
+}

@@ -8,6 +8,8 @@ const DWELL = 240;
 
 export interface Focus {
   id: string;
+  /** URL hash that opens this stop: the project slug, or the station id. */
+  hash: string;
   /** Station this stop belongs to. */
   station: string;
   /** World x to bring into view. */
@@ -24,9 +26,16 @@ const SIDE_STATIONS = new Set(["skills", "recognition"]);
 /** Ordered stops: every station, with the projects station expanded into one stop per peak. */
 export const FOCUSES: Focus[] = STATIONS.flatMap<Focus>((s) =>
   s.id === "projects"
-    ? projectPeaks.map((p) => ({ id: `project-${p.index}`, station: "projects", x: p.x, anchor: SIDE, project: p.index }))
-    : [{ id: s.id, station: s.id, x: s.x, anchor: SIDE_STATIONS.has(s.id) ? SIDE : 0.5 }],
+    ? projectPeaks.map((p) => ({ id: `project-${p.index}`, hash: projects[p.index].slug, station: "projects", x: p.x, anchor: SIDE, project: p.index }))
+    : [{ id: s.id, hash: s.id, station: s.id, x: s.x, anchor: SIDE_STATIONS.has(s.id) ? SIDE : 0.5 }],
 );
+
+/** Stop for a URL hash ("projects" opens the first peak), or -1. */
+export const focusOfHash = (hash: string) => {
+  const id = hash.replace(/^#/, "");
+  const i = FOCUSES.findIndex((f) => f.hash === id);
+  return i >= 0 ? i : FOCUSES.findIndex((f) => f.station === id);
+};
 
 /** A project stop is skipped while a category filter hides it; every other stop is always visible. */
 export function isVisibleFocus(i: number, filter: string) {

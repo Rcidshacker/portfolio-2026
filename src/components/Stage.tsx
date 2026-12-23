@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { createWorld, type WorldClient } from "@/lib/shanshui/client";
 import { PAD, SEG, type Baked } from "@/lib/shanshui/core";
 import { BANDS, BAND_FACTOR, type Band, type EntityMeta, type Quality } from "@/lib/shanshui/world";
-import { FOCUSES, makeCamera, nextVisible } from "@/lib/camera";
+import { FOCUSES, focusOfHash, isVisibleFocus, makeCamera, nextVisible } from "@/lib/camera";
 import { WORLD_H, WORLD_W } from "@/lib/stations";
 import { emitFrame, frame, journey, useJourney } from "@/lib/journey";
 import { projectPeaks } from "@/lib/stations";
@@ -17,6 +17,14 @@ const BAKE_QUALITY: Record<Band, number> = { far: 0.6, mid: 0.8, near: 1, front:
 const MOUSE_DEPTH: Record<Band, number> = { far: -4, mid: -9, near: -16, front: -30 };
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+
+/** The open card (or, on phones, the About text), if it still has text to show in this direction. It then gets the gesture instead of the journey. */
+function scrollableCard(target: EventTarget | null, dir: number) {
+  const card = target instanceof Element ? target.closest(".card, .inscription") : null;
+  if (!card) return null;
+  const left = dir > 0 ? card.scrollHeight - card.clientHeight - card.scrollTop : card.scrollTop;
+  return left > 1 ? card : null;
+}
 
 /** Seed comes from ?seed=; digits only, so nothing but a number ever reaches the generator. */
 function readSeed() {
@@ -67,7 +75,6 @@ export default function Stage({ children }: { children: ReactNode }) {
 
   // ── world + camera loop ────────────────────────────────────────────────────
   const worldRef = useRef<WorldClient | null>(null);
-  const goTo = useRef<(i: number) => void>(() => {});
 
   useEffect(() => {
     if (!dims.m) return;
@@ -85,6 +92,7 @@ export default function Stage({ children }: { children: ReactNode }) {
 
     frame.scale = s;
     frame.vwUnits = vwUnits;
+    journey.set({ camera });
 
     // Baked bitmaps become plain canvases appended to each band (no React in the hot path).
     const segEls = new Map<string, HTMLCanvasElement>();
@@ -128,15 +136,18 @@ export default function Stage({ children }: { children: ReactNode }) {
         queued.delete(best!);
         asked.add(best!);
         inflight++;
-        world.bake(b, seg, bakeScale(b)).then((bmp) => {
-          inflight--;
-          mountSeg(b, seg, bmp);
-          if (alive) pump();
-        });
+        world
+          .bake(b, seg, bakeScale(b))
+          .then((bmp) => mountSeg(b, seg, bmp))
+          .catch((err) => console.error(`painting segment ${best} failed`, err)) // leave a gap, keep the rest coming
+          .finally(() => {
+            inflight--;
+            if (alive) pump();
+          });
       }
       if (!settled && alive && !inflight && !queued.size) {
         settled = true;
-        journey.set({ ready: true });
+        document.documentElement.dataset.ready = "1"; // fades the painting in (globals.css)
       }
     };
 
@@ -185,7 +196,11 @@ export default function Stage({ children }: { children: ReactNode }) {
     let lastFocus = -1;
     let lastBucket = -1;
 
-    frame.camX = camera.at(0);
+    // Open on the stop in the URL. On a resize the URL still names the current stop, so the view stays put.
+    let at = Math.max(0, focusOfHash(window.location.hash)); // stop we are on, or travelling to
+    history.scrollRestoration = "manual";
+    window.scrollTo(0, at ? top() + camera.progressOf(at) * scrollLen : 0);
+    frame.camX = camera.camOf(at);
     let prevT = performance.now();
     let curY = window.scrollY;
     let raf = 0;
@@ -218,8 +233,11 @@ export default function Stage({ children }: { children: ReactNode }) {
         }
         if (nearRef.current) nearRef.current.style.transform = `translate3d(${-frame.camX * s + frame.mx * MOUSE_DEPTH.near}px,0,0)`;
         if (sunRef.current) {
-          const u = p;
-          sunRef.current.style.transform = `translate3d(${(0.1 + u * 0.8) * dims.vw}px,${(0.16 + Math.sin(u * Math.PI) * -0.05) * dims.vh}px,0)`;
+          // phones: start in the free corner beside the name, then sit above the text
+          const x = narrow ? 0.86 - p * 0.72 : 0.1 + p * 0.8;
+          const start = dims.vh > 700 ? 0.2 : 0.135; // short phones: the name is one line, so sit above its end
+          const y = narrow ? start + (0.095 - start) * clamp(p * 18, 0, 1) : 0.16 - Math.sin(p * Math.PI) * 0.05;
+          sunRef.current.style.transform = `translate3d(${x * dims.vw}px,${y * dims.vh}px,0)`;
         }
         ensureSegments();
         const bucket = Math.floor(frame.camX / 250);
@@ -239,10 +257,16 @@ export default function Stage({ children }: { children: ReactNode }) {
     raf = requestAnimationFrame(tick);
 
     // ── snap navigation: every gesture moves exactly one stop ──
-    let at = 0; // stop we are on, or travelling to
     let lockUntil = 0;
-    const go = (i: number) => {
+    /** Steps replace the URL; jumps (nav, ruler, filters) push it, so Back returns to where you jumped from. */
+    const go = (i: number, url: "push" | "replace" | "keep" = "push") => {
       if (i < 0 || i >= FOCUSES.length) return;
+      if (!isVisibleFocus(i, journey.get().filter)) journey.set({ filter: "All" }); // nav, Back or a link to a project the filter hides
+      if (url !== "keep" && i !== at) {
+        const to = window.location.pathname + window.location.search + (i ? `#${FOCUSES[i].hash}` : "");
+        if (url === "push") history.pushState(null, "", to);
+        else history.replaceState(null, "", to);
+      }
       const dist = Math.abs(camera.camOf(i) - camera.camOf(at));
       at = i;
       const y = top() + camera.progressOf(i) * scrollLen;
@@ -251,16 +275,25 @@ export default function Stage({ children }: { children: ReactNode }) {
       if (reduced) window.scrollTo({ top: y });
       else tween = { from: curY, to: y, t0: performance.now(), dur: dur * 1000 };
     };
-    const step = (dir: 1 | -1) => go(nextVisible(at, dir, journey.get().filter));
-    goTo.current = go;
-    journey.goTo = go;
+    const step = (dir: 1 | -1) => go(nextVisible(at, dir, journey.get().filter), "replace");
+    journey.goTo = (i) => go(i);
+    journey.step = step;
+    const onPop = () => go(Math.max(0, focusOfHash(window.location.hash)), "keep");
+    window.addEventListener("popstate", onPop);
 
     let lastWheelT = 0;
     let lastWheelAbs = 0;
     const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
+      if (e.ctrlKey) return; // browser zoom, trackpad pinch
       const now = performance.now();
-      const mag = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      const vertical = Math.abs(e.deltaY) > Math.abs(e.deltaX);
+      const mag = vertical ? e.deltaY : e.deltaX;
+      if (vertical && scrollableCard(e.target, mag)) {
+        lastWheelT = now; // the tail of this scroll must not turn into a step
+        lastWheelAbs = Math.abs(mag);
+        return;
+      }
+      e.preventDefault();
       // a trackpad flick keeps firing for about a second: only a pause or a fresh, stronger push starts another step
       const fresh = now - lastWheelT > 140 || Math.abs(mag) > lastWheelAbs * 1.6 + 6;
       lastWheelT = now;
@@ -268,17 +301,26 @@ export default function Stage({ children }: { children: ReactNode }) {
       if (now < lockUntil || !fresh || Math.abs(mag) < 4) return;
       step(mag > 0 ? 1 : -1);
     };
+    // Every swipe and key press counts, even mid-travel: it moves the destination on. Only the wheel needs the lock, for its long tail.
     let touch: { x: number; y: number } | null = null;
+    let cardAtStart: (dir: number) => boolean = () => false; // could the touched card scroll when the finger landed?
     const onTouchStart = (e: TouchEvent) => {
-      touch = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      // pinches, a zoomed-in page, the menu and the filter bar keep their own gestures
+      const own = (e.target as Element).closest(".nav, .filters");
+      touch = e.touches.length > 1 || (window.visualViewport?.scale ?? 1) > 1.01 || own ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      const down = !!scrollableCard(e.target, 1);
+      const up = !!scrollableCard(e.target, -1);
+      cardAtStart = (dir) => (dir > 0 ? down : up);
     };
     const onTouchEnd = (e: TouchEvent) => {
       if (!touch) return;
       const dx = touch.x - e.changedTouches[0].clientX;
       const dy = touch.y - e.changedTouches[0].clientY;
       touch = null;
-      const d = Math.abs(dy) > Math.abs(dx) ? dy : dx;
-      if (Math.abs(d) > 44 && performance.now() >= lockUntil) step(d > 0 ? 1 : -1);
+      const vertical = Math.abs(dy) > Math.abs(dx);
+      const d = vertical ? dy : dx;
+      if (vertical && cardAtStart(dy)) return;
+      if (Math.abs(d) > 44) step(d > 0 ? 1 : -1);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -289,7 +331,10 @@ export default function Stage({ children }: { children: ReactNode }) {
       else if (e.key === " " && !interactive) dir = e.shiftKey ? -1 : 1;
       if (dir) {
         e.preventDefault();
-        if (performance.now() >= lockUntil) step(dir);
+        // up, down and space read the open card to its end first; left and right always travel
+        const card = !["ArrowLeft", "ArrowRight"].includes(e.key) && scrollableCard(document.querySelector(".panel.on .card.on") ?? e.target, dir);
+        if (card) card.scrollBy({ top: dir * card.clientHeight * 0.7, behavior: reduced ? "auto" : "smooth" });
+        else if (!e.repeat || performance.now() >= lockUntil) step(dir);
       } else if (e.key === "Home" || e.key === "End") {
         e.preventDefault();
         go(e.key === "Home" ? 0 : FOCUSES.length - 1);
@@ -300,33 +345,23 @@ export default function Stage({ children }: { children: ReactNode }) {
     window.addEventListener("touchend", onTouchEnd, { passive: true });
     window.addEventListener("keydown", onKey);
 
-    // Keyboard focus can land on an off-screen station: bring the camera to it instead of letting overflow scroll.
+    // Focusing something near the edge must not make the browser scroll the stage itself.
     const stage = stageRef.current;
-    const onFocusIn = (e: FocusEvent) => {
+    const onFocusIn = () => {
       if (stage) {
         stage.scrollLeft = 0;
         stage.scrollTop = 0;
       }
-      const el = (e.target as HTMLElement).closest<HTMLElement>("[data-focus]");
-      const id = el?.dataset.focus;
-      const i = FOCUSES.findIndex((f) => f.id === id);
-      if (i >= 0 && i !== at) go(i);
     };
     const near = nearRef.current;
     near?.addEventListener("focusin", onFocusIn);
-
-    // jump to a station named in the URL hash, e.g. /#projects
-    const hash = window.location.hash.slice(1);
-    const hi = FOCUSES.findIndex((f) => f.station === hash);
-    if (hi > 0) {
-      at = hi;
-      window.scrollTo({ top: top() + camera.progressOf(hi) * scrollLen });
-    }
 
     ensureSegments();
     return () => {
       alive = false;
       cancelAnimationFrame(raf);
+      history.scrollRestoration = "auto";
+      window.removeEventListener("popstate", onPop);
       window.removeEventListener("pointermove", onPointer);
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("touchstart", onTouchStart);
@@ -338,7 +373,7 @@ export default function Stage({ children }: { children: ReactNode }) {
       worldRef.current = null;
     };
     // The world is rebuilt when the viewport scale changes; cheap (plan ~50 ms) and keeps one code path.
-  }, [camera, scrollLen, s, vwUnits, dims.m, dims.vw, dims.vh, dims.dpr, seed]);
+  }, [camera, scrollLen, s, vwUnits, narrow, dims.m, dims.vw, dims.vh, dims.dpr, seed]);
 
   // Highlight copy of the peak the camera rests on (or the pointer is over): same strokes drawn again, darker, with a glow.
   useEffect(() => {
@@ -359,9 +394,14 @@ export default function Stage({ children }: { children: ReactNode }) {
 
   return (
     <div ref={journeyRef} className="journey" style={{ height: scrollLen + dims.vh }}>
-      <div ref={stageRef} className="stage" style={{ ["--s" as string]: s, ["--world-w" as string]: WORLD_W }}>
+      <div ref={stageRef} className="stage" style={{ ["--u" as string]: dims.m ? `${s}px` : undefined, ["--world-w" as string]: WORLD_W }}>
         <div className="sky" aria-hidden />
-        <div ref={sunRef} className="sun" aria-hidden />
+        <div ref={sunRef} className="sun" aria-hidden>
+          {/* an enso draws itself around the sun while the painting is being made */}
+          <svg className="enso" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="44" />
+          </svg>
+        </div>
         <Birds />
 
         {BANDS.map((b) => (

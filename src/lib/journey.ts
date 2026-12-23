@@ -1,17 +1,19 @@
 "use client";
 import { useSyncExternalStore } from "react";
+import type { Camera } from "./camera";
 
 /** Slow-changing state React reads (re-renders only when these change). */
 interface State {
   focus: number;
-  ready: boolean;
+  /** Camera for the current viewport; null until the stage has measured it. */
+  camera: Camera | null;
   /** Project category filter ("All" shows every peak). */
   filter: string;
   /** Project index under the pointer or keyboard focus, -1 for none. */
   hover: number;
 }
 
-const initial: State = { focus: 0, ready: false, filter: "All", hover: -1 };
+const initial: State = { focus: 0, camera: null, filter: "All", hover: -1 };
 let state: State = initial;
 const subs = new Set<() => void>();
 
@@ -41,8 +43,10 @@ export const journey = {
     subs.forEach((s) => s());
   },
   get: () => state,
-  /** Registered by the stage; jumps the page scroll to a focus index. */
+  /** Registered by the stage; travels to a stop and adds it to the browser history. */
   goTo: noop1 as (index: number) => void,
+  /** Registered by the stage; moves one visible stop back or forward. */
+  step: noop1 as (dir: 1 | -1) => void,
 };
 
 export function useJourney<T>(select: (s: State) => T): T {
